@@ -2,7 +2,6 @@
 # AUTOMATED EARLY-WARNING TRIGGER ENGINE
 # ============================================================
 
-from typing import Dict, Any, List
 
 
 # ============================================================

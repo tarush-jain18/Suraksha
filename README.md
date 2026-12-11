@@ -4,6 +4,8 @@ Suraksha turns a cyclone's forecast track into a district-level picture of who a
 
 **Live dashboard:** https://suraksha-azure.vercel.app
 
+> **Not an official forecast.** Suraksha estimates *relative impact risk* from a cyclone's track with a transparent rule-based model (see [docs/MODEL.md](docs/MODEL.md)). It does not forecast weather and does not replace warnings from IMD or OSDMA.
+
 ## What it does
 
 - **Track-based hazard modelling** — reads a cyclone's track and forecast points and computes wind hazard by distance from the eye for each location.
@@ -51,14 +53,11 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# optional
-export GEMINI_API_KEY=your_key        # advisories
-export DISPATCH_MODE=mock             # "live" to actually send advisories
-
+cp .env.example .env    # set SURAKSHA_ADMIN_KEY; Gemini and Earth Engine are optional
 uvicorn app.main:app --reload --port 8000
 ```
 
-Earth Engine features need an authenticated Google Cloud project (`earthengine authenticate`). The project ID is set in `app/services/data_sources/earth_engine.py`.
+Earth Engine features need an authenticated Google Cloud project (`earthengine authenticate`) set in `EARTH_ENGINE_PROJECT`.
 
 API docs are then at http://localhost:8000/docs.
 
@@ -94,10 +93,29 @@ python scripts/generate_dashboard_json.py
 | GET | `/api/cyclones/{id}/map` | Map-ready output |
 | GET | `/api/cyclones/{id}/warning` | Early-warning trigger status |
 | GET | `/api/cyclones/{id}/advisory/{hours}` | Gemini advisory |
-| POST | `/api/cyclones/{id}/dispatch` | Dispatch advisories to authorities |
+| POST | `/api/cyclones/{id}/dispatch` | Dispatch advisories to authorities — **requires `X-Admin-Key`** |
+| GET | `/api/cyclones/{id}/monitor` | Early-warning monitor status |
+| POST | `/api/cyclones/{id}/monitor/{start\|stop}` | Start/stop the monitor — **requires `X-Admin-Key`** |
 | GET | `/api/risk/{region}` | Regional risk |
 | GET | `/api/history/{region}/compare/{id}` | Compare with past cyclones |
 | GET | `/api/alerts/` | Recent alerts |
+
+Coordinates are validated (latitude −90…90, longitude −180…180); invalid values return 422.
+
+### Operator actions
+
+Dispatching advisories and starting/stopping the monitor require the `X-Admin-Key` header to match `SURAKSHA_ADMIN_KEY`. Without that variable these endpoints are disabled (503). The dashboard never dispatches on its own: an operator triggers dispatch from the Alerts page and types the key at that moment, so it is never stored in the frontend. `DISPATCH_MODE=mock` (the default) only logs what would be sent.
+
+## Running tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+ruff check .
+pytest --cov=app
+```
+
+56 offline tests cover the hazard, vulnerability and risk functions (including haversine distances checked against pyproj), API validation and access control, with regression tests for each fix in [AUDIT_REPORT.md](AUDIT_REPORT.md). GitHub Actions runs them plus a frontend type check.
 
 ## Authors
 

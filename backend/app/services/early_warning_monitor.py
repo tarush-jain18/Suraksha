@@ -527,29 +527,6 @@ def get_current_cyclone_data():
 
     future_forecast_hazards = []
 
-    latest_observed_point = None
-
-    # --------------------------------------------------------
-    # Find the latest observed point
-    # --------------------------------------------------------
-
-    observed_points = [
-        point
-        for point in timeline
-        if point.get("forecast_type") == "observed"
-    ]
-
-    if observed_points:
-        latest_observed_point = max(
-            observed_points,
-            key=lambda point: safe_float(
-                point.get(
-                    "hours_from_start",
-                    0
-                )
-            )
-        )
-
     # --------------------------------------------------------
     # Use PROJECTED points only as future forecast
     # --------------------------------------------------------

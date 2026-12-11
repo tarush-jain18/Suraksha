@@ -36,7 +36,6 @@ from app.services.vulnerability import (
     calculate_infrastructure_vulnerability,
     calculate_agriculture_vulnerability,
     calculate_healthcare_vulnerability,
-    calculate_combined_vulnerability,
 )
 
 from app.services.risk_engine import (
@@ -64,9 +63,6 @@ from app.services.infrastructure_exposure import (
     calculate_infrastructure_exposure,
 )
 
-from app.services.impact_engine import (
-    calculate_point_impact,
-)
 
 from app.services.early_warning_trigger import (
     evaluate_early_warning_trigger,

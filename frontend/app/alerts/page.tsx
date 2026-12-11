@@ -193,6 +193,16 @@ export default function AlertsPage() {
   const sendEmail = async (
     authority: Authority
   ) => {
+    // Dispatch is an operator action. The admin key is typed in at the moment
+    // of sending and is never stored or bundled into the frontend.
+    const adminKey = window.prompt(
+      `Dispatching sends the current advisory to every target authority (including ${authority.name}).\n\nEnter the operator admin key to continue:`
+    );
+
+    if (!adminKey) {
+      return;
+    }
+
     try {
       const API_BASE_URL =
         process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -202,8 +212,19 @@ export default function AlertsPage() {
         `${API_BASE_URL}/api/cyclones/CY001/dispatch?hours=36`,
         {
           method: "POST",
+          headers: { "X-Admin-Key": adminKey },
         }
       );
+
+      if (response.status === 401) {
+        alert("Wrong admin key. Nothing was sent.");
+        return;
+      }
+
+      if (response.status === 503) {
+        alert("Dispatch is disabled on this server (no admin key configured).");
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(
@@ -212,14 +233,20 @@ export default function AlertsPage() {
       }
 
       const result = await response.json();
+      const dispatch = result.dispatch || {};
+      const mode = String(dispatch.dispatch_mode || "unknown");
 
-      console.log(
-        `Warning dispatched to ${authority.name}:`,
-        result
-      );
+      if (!dispatch.authority_count) {
+        alert(
+          "No dispatch was made (the anti-spam rules found nothing new to send)."
+        );
+        return;
+      }
 
       alert(
-        `Warning dispatched successfully to ${authority.name}.\\n\\nMail and SMS notifications have been sent.`
+        mode === "live"
+          ? `Advisory dispatched to ${dispatch.authority_count} authorities.`
+          : `Dispatch simulated in "${mode}" mode for ${dispatch.authority_count} authorities. No real email or SMS was sent.`
       );
     } catch (error) {
       console.error(

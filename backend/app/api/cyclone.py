@@ -1,4 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.api.params import Latitude, Longitude
+from app.security import require_admin_key
 
 from app.services.track_forecast import calculate_track_risk_forecast
 from app.services.impact_engine import calculate_point_impact
@@ -82,8 +85,8 @@ def get_cyclones():
 @router.get("/{cyclone_id}/track")
 def get_cyclone_track(
     cyclone_id: str,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
 ):
     """
     Return observed + projected cyclone track
@@ -295,8 +298,8 @@ def get_cyclone_track(
 def get_cyclone_infrastructure(
     cyclone_id: str,
     hours: int = 18,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
     radius_km: float = 10,
 ):
     """
@@ -574,8 +577,8 @@ def get_cyclone(cyclone_id: str):
 @router.get("/{cyclone_id}/forecast")
 def get_forecast(
     cyclone_id: str,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
     region: str = "Odisha"
 ):
 
@@ -800,8 +803,8 @@ def get_forecast(
 def get_cyclone_impact(
     cyclone_id: str,
     hours: int,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
 ):
     """
     Return cyclone impact for a specific future forecast hour.
@@ -947,8 +950,8 @@ def get_cyclone_impact(
 @router.get("/{cyclone_id}/map")
 def get_map_ready_output(
     cyclone_id: str,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
     radius_km: float = 10,
 ):
     """
@@ -1023,18 +1026,6 @@ def get_map_ready_output(
         "timeline",
         [],
     )
-
-    observed = [
-        point
-        for point in timeline
-        if point.get("forecast_type") == "observed"
-    ]
-
-    projected = [
-        point
-        for point in timeline
-        if point.get("forecast_type") == "projected"
-    ]
 
     # --------------------------------------------------------
     # MAP-READY TRACK
@@ -1277,8 +1268,8 @@ def get_map_ready_output(
 @router.get("/{cyclone_id}/warning")
 def get_cyclone_warning(
     cyclone_id: str,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
 ):
     cyclone = get_cyclone_by_id(cyclone_id)
 
@@ -1619,8 +1610,8 @@ def get_cyclone_warning(
 def get_authority_advisory(
     cyclone_id: str,
     hours: int,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
 ):
     """Generate an authority advisory for a selected forecast hour."""
 
@@ -2049,12 +2040,12 @@ def get_authority_advisory(
 
 
 
-@router.post("/{cyclone_id}/dispatch")
+@router.post("/{cyclone_id}/dispatch", dependencies=[Depends(require_admin_key)])
 def dispatch_cyclone_advisory(
     cyclone_id: str,
     hours: int = 36,
-    latitude: float = 19.8135,
-    longitude: float = 85.8312,
+    latitude: Latitude = 19.8135,
+    longitude: Longitude = 85.8312,
     force: bool = True,
 ):
     """
@@ -2239,9 +2230,42 @@ def dispatch_cyclone_advisory(
 
 
 @router.get("/{cyclone_id}/monitor")
-async def monitor_control(
+async def monitor_status(
     cyclone_id: str,
     action: str = "status",
+):
+    """Read-only monitor status.
+
+    Starting and stopping the monitor changes server state, so it is a POST that
+    requires the operator key (see ``monitor_control``). ``?action=status`` is
+    still accepted for backwards compatibility.
+    """
+    if cyclone_id != "CY001":
+        raise HTTPException(
+            status_code=404,
+            detail=f"Cyclone {cyclone_id} not found"
+        )
+
+    if action != "status":
+        raise HTTPException(
+            status_code=405,
+            detail="Use POST /api/cyclones/{cyclone_id}/monitor/{start|stop} with X-Admin-Key",
+        )
+
+    return {
+        "success": True,
+        "action": "status",
+        "monitor": get_monitor_status(),
+    }
+
+
+@router.post(
+    "/{cyclone_id}/monitor/{action}",
+    dependencies=[Depends(require_admin_key)],
+)
+async def monitor_control(
+    cyclone_id: str,
+    action: str,
 ):
     if cyclone_id != "CY001":
         raise HTTPException(
@@ -2251,30 +2275,13 @@ async def monitor_control(
 
     if action == "start":
         result = await start_monitor()
-
-        return {
-            "success": True,
-            "action": "start",
-            "monitor": result,
-        }
+        return {"success": True, "action": "start", "monitor": result}
 
     if action == "stop":
         result = stop_monitor()
-
-        return {
-            "success": True,
-            "action": "stop",
-            "monitor": result,
-        }
-
-    if action == "status":
-        return {
-            "success": True,
-            "action": "status",
-            "monitor": get_monitor_status(),
-        }
+        return {"success": True, "action": "stop", "monitor": result}
 
     raise HTTPException(
         status_code=400,
-        detail="Invalid action. Use start, stop, or status."
+        detail="Invalid action. Use start or stop.",
     )

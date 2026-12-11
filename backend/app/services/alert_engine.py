@@ -2,7 +2,6 @@
 # EARLY WARNING / ALERT ENGINE
 # ============================================================
 
-from typing import Dict, List, Any
 
 
 # ============================================================
@@ -456,8 +455,6 @@ def generate_population_alerts(population_data, risk_score):
         0.6 * float(risk_score) +
         0.4 * population_score
     )
-
-    level = _alert_level(combined_score)
 
     if population_density >= 500:
         title = "High Population Exposure"

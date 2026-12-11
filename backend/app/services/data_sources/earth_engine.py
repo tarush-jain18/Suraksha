@@ -1,12 +1,13 @@
+import os
 import ee
-from datetime import datetime, timedelta
 
 
-PROJECT_ID = "krishi-kalyan-cb17c"
+# Google Cloud project with Earth Engine enabled.
+PROJECT_ID = os.getenv("EARTH_ENGINE_PROJECT", "")
 
 
 def initialize_earth_engine():
-    ee.Initialize(project=PROJECT_ID)
+    ee.Initialize(project=PROJECT_ID or None)
 
 def check_chirps():
     initialize_earth_engine()

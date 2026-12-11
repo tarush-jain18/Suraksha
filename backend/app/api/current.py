@@ -47,8 +47,8 @@ def current_cyclone():
 
 @router.get("/current/odisha-impact")
 def current_odisha_impact(
-    latitude: float = Query(DEFAULT_LATITUDE),
-    longitude: float = Query(DEFAULT_LONGITUDE),
+    latitude: float = Query(DEFAULT_LATITUDE, ge=-90.0, le=90.0),
+    longitude: float = Query(DEFAULT_LONGITUDE, ge=-180.0, le=180.0),
 ):
 
     current_data = get_current_imd_data()

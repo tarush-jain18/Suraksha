@@ -1,11 +1,13 @@
+import os
 import ee
 
 
-PROJECT_ID = "krishi-kalyan-cb17c"
+# Google Cloud project with Earth Engine enabled.
+PROJECT_ID = os.getenv("EARTH_ENGINE_PROJECT", "")
 
 
 def initialize_earth_engine():
-    ee.Initialize(project=PROJECT_ID)
+    ee.Initialize(project=PROJECT_ID or None)
 
 
 def get_population_data(

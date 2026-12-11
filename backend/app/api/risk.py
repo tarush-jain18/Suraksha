@@ -1,3 +1,4 @@
+from app.api.params import Latitude, Longitude
 from fastapi import APIRouter
 
 from app.services.ingestion import get_cyclone_by_id
@@ -52,8 +53,8 @@ router = APIRouter(
 @router.get("/{cyclone_id}")
 def calculate_risk(
     cyclone_id: str,
-    latitude: float,
-    longitude: float
+    latitude: Latitude,
+    longitude: Longitude,
 ):
 
     # -----------------------------

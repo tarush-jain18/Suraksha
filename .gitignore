@@ -17,3 +17,8 @@ venv/
 # Node
 node_modules/
 .next/
+
+# Test artifacts
+.coverage
+.pytest_cache/
+htmlcov/
