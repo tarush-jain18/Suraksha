@@ -99,9 +99,10 @@ python scripts/generate_dashboard_json.py
 | GET | `/api/history/{region}/compare/{id}` | Compare with past cyclones |
 | GET | `/api/alerts/` | Recent alerts |
 
-## Author
+## Authors
 
-Built by [Tarush Jain](https://github.com/tarush-jain18).
+- [Tarush Jain](https://github.com/tarush-jain18)
+- [Tanishka Singh](https://github.com/Tanscode24)
 
 ## License
 
